@@ -278,3 +278,44 @@ Le Dockerfile prépare un environnement Spark reproductible, copie le code et le
 
    * Si OUI : La ligne est considérée comme trop en retard et est ignorée (dropped).
    * Si NON : La ligne est acceptée et peut être traitée (par exemple, pour la déduplication).
+
+
+
+# ERREURS ET APPRENTISSAGES
+🧩 Partie 2 – Mise en pratique
+2.1 Pipeline de streaming simple (JSON → Delta Lake – Bronze)
+
+🎯 Objectif pédagogique
+
+A/ On explore les fichiers sources pour identifier le schéma: 
+
+timestamp → timestamp
+device_id → string
+building → string
+floor → integer
+type → string
+value → double
+unit → string
+
+B/ Lancer le stream (docker ou sur la machine)
+
+NB : Voici un résumé des versions utilisées dans l'environnement Docker :
+   * Python : 3.8.10
+   * Scala : 2.12.18
+   * Java : 11.0.22
+   * Spark : 3.5.1
+   * Spark Structured Streaming : 3.5.1 (car c'est un module de Spark)
+   * Paquet Delta Lake : io.delta:delta-spark_2.12:3.1.0
+
+BUGS rencontrés ici:
+* PySpark doit matcher exactement la version de Spark utilisée par spark-submit.
+* Delta Lake dépend de Scala ET Spark d'où l'erreur: 
+        ClassNotFoundException: io.delta.sql.DeltaSparkSessionExtension
+        Failed to find data source: delta
+
+  La version qui a marché = io.delta:delta-core_2.12:2.2.0
+* delta-spark (pip) != delta-core (jar)
+        --> installer le package python ne suffit pas, il faut le jar coté JVM (java virtual machine) --> quand on lance spark, c'est la JVM qui fait tout le travail lourd (PySpark parle à la JVM et fait ainsi le lien entre le script Python et la JVM)
+        --> pour executer le main.py, on déclare le package utilisé dans le terminal: spark-submit --packages io.delta:delta-core_2.12:2.2.0
+
+* erreurs de permissions docker 
