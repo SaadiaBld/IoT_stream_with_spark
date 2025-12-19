@@ -22,8 +22,6 @@ Le flux de données suit les étapes suivantes :
     *   Nettoyage ou enrichissement simple.
     *   Écriture des données transformées dans une table Delta dans la couche **Silver**. Cette couche représente une version nettoyée et structurée des données, prête pour l'analyse.
 
-5.  **Optimisation** : Un job Spark (`jobs/optimize_delta_table.py`) peut être lancé périodiquement pour optimiser les tables Delta, en compactant les petits fichiers et en améliorant les performances des requêtes.
-
 ## 3. Technologies Utilisées
 
 *   **Apache Spark**: Moteur de traitement distribué pour le traitement des données à grande échelle.
@@ -37,14 +35,13 @@ Le flux de données suit les étapes suivantes :
 
 ```
 .
+├── 2.1/                   # Approche alternative ou version de développement
 ├── data/                  # Données persistantes (tables Delta, checkpoints)
 │   ├── bronze/            # Table Delta pour les données brutes
 │   ├── silver/            # Table Delta pour les données nettoyées
 │   └── checkpoints/       # Checkpoints pour la tolérance aux pannes des streams
 ├── docker-compose.yml     # Fichier d'orchestration des services
 ├── Dockerfile             # Dockerfile pour l'image Spark
-├── jobs/                  # Jobs Spark ponctuels (ex: optimisation)
-│   └── optimize_delta_table.py
 ├── spark-pipeline/        # Scripts principaux du pipeline
 │   ├── file_producer.py   # Simule l'envoi de données à Kafka
 │   ├── stream.py          # Application Spark Structured Streaming (Bronze + Silver)
@@ -64,7 +61,7 @@ Le flux de données suit les étapes suivantes :
     Ouvrez un terminal à la racine du projet et lancez la commande suivante. Cela va construire l'image Docker pour Spark et démarrer les conteneurs Kafka et Spark en arrière-plan.
 
     ```bash
-    docker-compose up --build -d
+    docker compose up --build -d
     ```
 
 2.  **Lancer le producteur de données**
@@ -72,7 +69,7 @@ Le flux de données suit les étapes suivantes :
     Pour commencer à envoyer des données de capteurs simulées vers Kafka, exécutez le script `file_producer.py` à l'intérieur du conteneur Spark.
 
     ```bash
-    docker-compose exec spark-master python /app/spark-pipeline/file_producer.py
+    docker compose exec spark-master python /app/spark-pipeline/file_producer.py
     ```
     Ce script enverra des messages en continu. Vous pouvez l'arrêter avec `Ctrl+C`.
 
@@ -81,7 +78,7 @@ Le flux de données suit les étapes suivantes :
     Dans un autre terminal, soumettez l'application Spark Structured Streaming. Cette commande inclut les packages nécessaires pour Kafka et Delta Lake.
 
     ```bash
-    docker-compose exec spark-master spark-submit \
+    docker compose exec spark-master spark-submit \
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.4.1,io.delta:delta-core_2.12:2.4.0 \
       /app/spark-pipeline/stream.py
     ```
@@ -92,19 +89,9 @@ Le flux de données suit les étapes suivantes :
     Pendant que le stream tourne, vous pouvez vérifier le contenu de la table Silver en exécutant le script `read_silver_table.py`.
 
     ```bash
-    docker-compose exec spark-master spark-submit /app/spark-pipeline/read_silver_table.py
+    docker compose exec spark-master spark-submit /app/spark-pipeline/read_silver_table.py
     ```
     Cela affichera les 10 dernières lignes de la table Delta Silver, vous permettant de voir les données traitées.
-
-5.  **(Optionnel) Lancer le job d'optimisation**
-
-    Pour optimiser la table Silver (utile après un certain temps de fonctionnement), vous pouvez lancer ce job :
-
-    ```bash
-    docker-compose exec spark-master spark-submit \
-      --packages io.delta:delta-core_2.12:2.4.0 \
-      /app/jobs/optimize_delta_table.py
-    ```
 
 ## 7. Comment Arrêter
 
